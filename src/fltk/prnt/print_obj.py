@@ -78,8 +78,10 @@ class PrintObj:
                 if isinstance(obj, go.Figure):
                     obj.write_image(path_fn, width=self.width, height=self.height)
                 elif isinstance(obj, GT):
-                    msg = "Great Tables cannot export to SVG. Use pdf."
-                    raise TypeError(msg)
+                    obj.save(path_fn)
+                    # NOTE: Error below is not true anymore. svg works with gt.
+                    # msg = "Great Tables cannot export to SVG. Use pdf."
+                    # raise TypeError(msg)
                 else:
                     msg = f"Cannot handle object of type '{type(obj)}'"
                     raise TypeError(msg)
