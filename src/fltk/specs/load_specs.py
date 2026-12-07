@@ -4,6 +4,7 @@ from joblib import Memory
 from typing import Any
 from datetime import datetime
 
+from .base import SpecsVar
 from .specs_mastr import SpecsMastr
 
 
@@ -69,7 +70,17 @@ def load_specs(
         print(f"Specs cache '{name}' updated {datetime.now().isoformat()}.")
         specs_mastr = SpecsMastr(name)
         for specs_nm, val in specs_files.items():
-            data = pl.read_excel(val[0], sheet_name=val[1])
+            data = pl.read_excel(
+                val[0],
+                sheet_name=val[1],
+                schema_overrides={
+                    SpecsVar.GROUP: pl.String,
+                    SpecsVar.LINE: pl.String,
+                    SpecsVar.SKIPPED: pl.Boolean,
+                    SpecsVar.ROLE: pl.String,
+                    SpecsVar.RULE: pl.String,
+                },
+            )
             specs_mastr.append(specs_nm, data=data)
         return specs_mastr
 
