@@ -4,7 +4,7 @@ import warnings
 warnings.filterwarnings("ignore", category=DeprecationWarning, message=".*engine.*")  # noqa
 
 from pathlib import Path  # noqa
-from typing import Any  # noqa
+from typing import Any, Protocol  # noqa
 from enum import StrEnum, auto  # noqa
 from great_tables import GT  # noqa
 import plotly.graph_objects as go  # noqa
@@ -13,6 +13,101 @@ from rich.console import Console  # noqa
 from fltk.prnt.print_msg import custom_theme, print_msg, MsgType  # noqa
 
 console = Console(theme=custom_theme)
+
+
+class PrintStrategy(Protocol):
+    def execute(
+        self,
+        obj: Any,
+        name: str,
+        path: Path,
+        width: float,
+        height: float,
+    ) -> None: ...
+
+
+class NoOpStrategy:
+    def execute(
+        self,
+        obj: Any,
+        name: str,
+        path: Path,
+        width: float,
+        height: float,
+    ) -> None:
+        pass
+
+
+class ShowStrategy:
+    def execute(
+        self,
+        obj: Any,
+        name: str,
+        path: Path,
+        width: float,
+        height: float,
+    ) -> None:
+        obj.show()
+
+
+class HtmlStrategy:
+    def execute(
+        self,
+        obj: Any,
+        name: str,
+        path: Path,
+        width: float,
+        height: float,
+    ) -> None:
+        fn = name + ".html"
+        path_fn = path.joinpath(fn)
+        if isinstance(obj, go.Figure):
+            obj.write_html(path_fn)
+        elif isinstance(obj, GT):
+            obj.write_raw_html(path_fn)
+        else:
+            raise TypeError(f"Cannot handle object of type '{type(obj)}'")
+        print_msg(fn, type=MsgType.TRACE)
+
+
+class PdfStrategy:
+    def execute(
+        self,
+        obj: Any,
+        name: str,
+        path: Path,
+        width: float,
+        height: float,
+    ) -> None:
+        fn = name + ".pdf"
+        path_fn = path.joinpath(fn)
+        if isinstance(obj, go.Figure):
+            obj.write_image(path_fn, width=width, height=height)
+        elif isinstance(obj, GT):
+            obj.save(path_fn)
+        else:
+            raise TypeError(f"Cannot handle object of type '{type(obj)}'")
+        print_msg(fn, type=MsgType.TRACE)
+
+
+class SvgStrategy:
+    def execute(
+        self,
+        obj: Any,
+        name: str,
+        path: Path,
+        width: float,
+        height: float,
+    ) -> None:
+        fn = name + ".svg"
+        path_fn = path.joinpath(fn)
+        if isinstance(obj, go.Figure):
+            obj.write_image(path_fn, width=width, height=height)
+        elif isinstance(obj, GT):
+            obj.save(path_fn)
+        else:
+            raise TypeError(f"Cannot handle object of type '{type(obj)}'")
+        print_msg(fn, type=MsgType.TRACE)
 
 
 class PrintObj:
@@ -27,12 +122,19 @@ class PrintObj:
         self.path = path
         self.width = width
         self.height = height
+        self._strategies: dict[PrintObj.PType, PrintStrategy] = {
+            self.PType.NONE: NoOpStrategy(),
+            self.PType.SHOW: ShowStrategy(),
+            self.PType.HTML: HtmlStrategy(),
+            self.PType.PDF: PdfStrategy(),
+            self.PType.SVG: SvgStrategy(),
+        }
 
     def run(self, objs: dict[str, Any], ptype: PType | str) -> None:
         if not objs:
             raise ValueError("The dictionnary of objects is empty.")
 
-        ptype = ptype.lower()
+        ptype = ptype.lower()  # type: ignore[arg-type]
         if ptype not in self.PType:
             raise TypeError(f"'{ptype}' is an invalid PType value.")
 
@@ -47,44 +149,13 @@ class PrintObj:
         console.print(f"[info]{self.path}[/info]")
 
     def execute(self, obj: Any, name: str, ptype: PType | str):
-        if ptype != self.PType.NONE:
-            if ptype == self.PType.SHOW:
-                obj.show()
-            elif ptype == self.PType.HTML:
-                fn = name + ".html"
-                path_fn = self.path.joinpath(fn)
-                if isinstance(obj, go.Figure):
-                    obj.write_html(path_fn)
-                elif isinstance(obj, GT):
-                    obj.write_raw_html(path_fn)
-                else:
-                    msg = f"Cannot handle object of type '{type(obj)}'"
-                    raise TypeError(msg)
-                print_msg(fn, type=MsgType.TRACE)
-            elif ptype == self.PType.PDF:
-                fn = name + ".pdf"
-                path_fn = self.path.joinpath(fn)
-                if isinstance(obj, go.Figure):
-                    obj.write_image(path_fn, width=self.width, height=self.height)
-                elif isinstance(obj, GT):
-                    obj.save(path_fn)
-                else:
-                    msg = f"Cannot handle object of type '{type(obj)}'"
-                    raise TypeError(msg)
-                print_msg(fn, type=MsgType.TRACE)
-            elif ptype == self.PType.SVG:
-                fn = name + ".svg"
-                path_fn = self.path.joinpath(fn)
-                if isinstance(obj, go.Figure):
-                    obj.write_image(path_fn, width=self.width, height=self.height)
-                elif isinstance(obj, GT):
-                    obj.save(path_fn)
-                    # NOTE: Error below is not true anymore. svg works with gt.
-                    # msg = "Great Tables cannot export to SVG. Use pdf."
-                    # raise TypeError(msg)
-                else:
-                    msg = f"Cannot handle object of type '{type(obj)}'"
-                    raise TypeError(msg)
-                print_msg(fn, type=MsgType.TRACE)
-            else:
-                raise ValueError(f"'{ptype}' is an invalid ptype.")
+        strategy = self._strategies.get(ptype)  # type: ignore[arg-type]
+        if strategy is None:
+            raise ValueError(f"'{ptype}' is an invalid ptype.")
+        strategy.execute(
+            obj=obj,
+            name=name,
+            path=self.path,
+            width=self.width,
+            height=self.height,
+        )
