@@ -151,7 +151,7 @@ class PrintObj:
     def execute(self, obj: Any, name: str, ptype: PType | str):
         strategy = self._strategies.get(ptype)  # type: ignore[arg-type]
         if strategy is None:
-            raise ValueError(f"'{ptype}' is an invalid ptype.")
+            raise KeyError(f"'{ptype}' is an invalid ptype.")
         strategy.execute(
             obj=obj,
             name=name,
