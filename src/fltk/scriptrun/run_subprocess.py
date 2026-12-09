@@ -7,7 +7,7 @@ from loguru import logger
 from .utils import ring_error
 
 
-def run_subprocess(project_path: Path, file: Path) -> subprocess.CompletedProcess[str]:
+def run_subprocess(file: Path, project_path: Path) -> subprocess.CompletedProcess[str]:
     """Run a specific scrip with subprocess."""
     logger.info(file.name)
     custom_env = get_custom_env(project_path)
