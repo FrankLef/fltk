@@ -1,9 +1,10 @@
 from pathlib import Path
 from rich import print as rprint
-import winsound
+# import winsound
+import sounddevice as sd
+import soundfile as sf
 
 dir_path = Path(__file__).resolve().parent
-SUCCESS_WAV = "kids-cartoon-close-bells-2256.wav"
 
 
 def print_run(dir: str, pat: str | None, emo: str) -> None:
@@ -46,13 +47,23 @@ def print_timer(exec_time: float) -> None:
 
 
 def ring_success() -> None:
-    sound_file = str(dir_path.joinpath(SUCCESS_WAV))
-    winsound.PlaySound(sound_file, flags=winsound.SND_FILENAME)
+    # SUCCESS_WAV = "kids-cartoon-close-bells-2256.wav"
+    play_sound("kids-cartoon-close-bells-2256.wav")
+    # sound_file = str(dir_path.joinpath(SUCCESS_WAV))
+    # winsound.PlaySound(sound_file, flags=winsound.SND_FILENAME)
     # winsound.MessageBeep(winsound.MB_ICONASTERISK)
     # winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
     # winsound.Beep(440, 500)
 
 
 def ring_error() -> None:
-    winsound.MessageBeep(winsound.MB_ICONHAND)
+    play_sound("mixkit-game-show-wrong-answer-buzz-950.wav")
+    # winsound.MessageBeep(winsound.MB_ICONHAND)
     # winsound.Beep(440, 500)
+
+def play_sound(file:str)->None:
+    sound_file = str(dir_path.joinpath(file))
+    data, fs = sf.read(sound_file, dtype='float32')
+    sd.play(data, fs)
+    # Important: Wait until the file is done playing before exiting the script
+    sd.wait()
