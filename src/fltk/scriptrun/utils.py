@@ -3,9 +3,10 @@ from rich import print as rprint
 # import winsound
 import sounddevice as sd
 import soundfile as sf
+import warnings
+
 
 dir_path = Path(__file__).resolve().parent
-
 
 def print_run(dir: str, pat: str | None, emo: str) -> None:
     """Print the run message."""
@@ -47,23 +48,23 @@ def print_timer(exec_time: float) -> None:
 
 
 def ring_success() -> None:
-    # SUCCESS_WAV = "kids-cartoon-close-bells-2256.wav"
     play_sound("kids-cartoon-close-bells-2256.wav")
-    # sound_file = str(dir_path.joinpath(SUCCESS_WAV))
-    # winsound.PlaySound(sound_file, flags=winsound.SND_FILENAME)
-    # winsound.MessageBeep(winsound.MB_ICONASTERISK)
-    # winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
-    # winsound.Beep(440, 500)
 
 
 def ring_error() -> None:
     play_sound("mixkit-game-show-wrong-answer-buzz-950.wav")
-    # winsound.MessageBeep(winsound.MB_ICONHAND)
-    # winsound.Beep(440, 500)
 
-def play_sound(file:str)->None:
+def play_sound(file: str) -> None:
+    # NOTE: Must register the filter inside the function before sd.play() to ensure typer does not reset wranings.
+    # NOTE: Important to have (?s) to make suremultiline not a problem for warnings.
+    warnings.filterwarnings(
+        "ignore",
+        message=r"(?s).*Setting the shape on a NumPy array has been deprecated.*",
+        category=DeprecationWarning,
+        )
     sound_file = str(dir_path.joinpath(file))
-    data, fs = sf.read(sound_file, dtype='float32')
+    # data, fs = sf.read(sound_file, dtype='float32')
+    data, fs = sf.read(sound_file, dtype='float32', always_2d=True)
     sd.play(data, fs)
-    # Important: Wait until the file is done playing before exiting the script
     sd.wait()
+
