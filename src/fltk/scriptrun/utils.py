@@ -1,12 +1,12 @@
+import warnings
 from pathlib import Path
-from rich import print as rprint
-# import winsound
+
 import sounddevice as sd
 import soundfile as sf
-import warnings
-
+from rich import print as rprint
 
 dir_path = Path(__file__).resolve().parent
+
 
 def print_run(dir: str, pat: str | None, emo: str) -> None:
     """Print the run message."""
@@ -54,6 +54,7 @@ def ring_success() -> None:
 def ring_error() -> None:
     play_sound("mixkit-game-show-wrong-answer-buzz-950.wav")
 
+
 def play_sound(file: str) -> None:
     # NOTE: Must register the filter inside the function before sd.play() to ensure typer does not reset wranings.
     # NOTE: Important to have (?s) to make suremultiline not a problem for warnings.
@@ -61,10 +62,9 @@ def play_sound(file: str) -> None:
         "ignore",
         message=r"(?s).*Setting the shape on a NumPy array has been deprecated.*",
         category=DeprecationWarning,
-        )
+    )
     sound_file = str(dir_path.joinpath(file))
     # data, fs = sf.read(sound_file, dtype='float32')
-    data, fs = sf.read(sound_file, dtype='float32', always_2d=True)
+    data, fs = sf.read(sound_file, dtype="float32", always_2d=True)
     sd.play(data, fs)
     sd.wait()
-
