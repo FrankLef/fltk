@@ -19,6 +19,3 @@ applications:
 
 - `specs`: This is the class management the dataframes containing all the technical specifications for the project.
 - `workflow`: This is the class for the command line interface (CLI).
-
-
-This is a test
