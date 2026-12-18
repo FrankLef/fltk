@@ -1,16 +1,16 @@
 import warnings
 
 # This is a known bug in plotly 6.3.1, maybe will not be necessary in a future version
-warnings.filterwarnings("ignore", category=DeprecationWarning, message=".*engine.*")  # noqa
+warnings.filterwarnings("ignore", category=DeprecationWarning, message=".*engine.*")
 
 from pathlib import Path  # noqa
-from typing import Any, Protocol  # noqa
-from enum import StrEnum, auto  # noqa
-from great_tables import GT  # noqa
-import plotly.graph_objects as go  # noqa
-from rich.console import Console  # noqa
+from typing import Any, Protocol
+from enum import StrEnum, auto
+from great_tables import GT
+import plotly.graph_objects as go
+from rich.console import Console
 
-from fltk.prnt.print_msg import custom_theme, print_msg, MsgType  # noqa
+from fltk.prnt.print_msg import custom_theme, print_msg, MsgType
 
 console = Console(theme=custom_theme)
 
@@ -84,7 +84,7 @@ class PdfStrategy:
         if isinstance(obj, go.Figure):
             obj.write_image(path_fn, width=width, height=height)
         elif isinstance(obj, GT):
-            obj.save(path_fn)
+            obj.gtsave(path_fn)
         else:
             raise TypeError(f"Cannot handle object of type '{type(obj)}'")
         print_msg(fn, type=MsgType.TRACE)
@@ -104,7 +104,7 @@ class SvgStrategy:
         if isinstance(obj, go.Figure):
             obj.write_image(path_fn, width=width, height=height)
         elif isinstance(obj, GT):
-            obj.save(path_fn)
+            obj.gtsave(path_fn)
         else:
             raise TypeError(f"Cannot handle object of type '{type(obj)}'")
         print_msg(fn, type=MsgType.TRACE)
