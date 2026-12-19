@@ -1,5 +1,6 @@
 import warnings
 from pathlib import Path
+from typing import Literal
 
 import sounddevice as sd
 import soundfile as sf
@@ -47,15 +48,22 @@ def print_timer(exec_time: float) -> None:
     rprint(msg)
 
 
-def ring_success() -> None:
-    play_sound("kids-cartoon-close-bells-2256.wav")
-
-
-def ring_error() -> None:
-    play_sound("mixkit-game-show-wrong-answer-buzz-950.wav")
+def play_ring(choice: Literal["success", "error"]) -> None:
+    files = {
+        "success": "kids-cartoon-close-bells-2256.wav",
+        "error": "mixkit-game-show-wrong-answer-buzz-950.wav",
+    }
+    try:
+        file_name = files[choice]
+        file = str(dir_path.joinpath(file_name))
+    except KeyError as e:
+        e.add_note(f"'{choice}' is an invalid sound name.")
+        raise
+    play_sound(file)
 
 
 def play_sound(file: str) -> None:
+    """Play sound from file. Platform independent."""
     # NOTE: Must register the filter inside the function before sd.play() to ensure typer does not reset wranings.
     # NOTE: Important to have (?s) to make suremultiline not a problem for warnings.
     warnings.filterwarnings(
@@ -63,8 +71,6 @@ def play_sound(file: str) -> None:
         message=r"(?s).*Setting the shape on a NumPy array has been deprecated.*",
         category=DeprecationWarning,
     )
-    sound_file = str(dir_path.joinpath(file))
-    # data, fs = sf.read(sound_file, dtype='float32')
-    data, fs = sf.read(sound_file, dtype="float32", always_2d=True)
+    data, fs = sf.read(file, dtype="float32")
     sd.play(data, fs)
     sd.wait()

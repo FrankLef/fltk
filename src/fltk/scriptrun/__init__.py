@@ -1,14 +1,15 @@
-from pathlib import Path
 import re
 import sys
 import time
+from pathlib import Path
 from typing import Literal
+
 from loguru import logger
 
-from .scripts import get_files, get_jobs
-from .utils import print_timer, ring_success
-from .run_subprocess import run_subprocess
 from .run_module import run_module
+from .run_subprocess import run_subprocess
+from .scripts import get_files, get_jobs
+from .utils import play_ring, print_timer
 
 logger.remove()
 logger.add(
@@ -81,4 +82,4 @@ class ScriptRun:
                 nruns += 1
         msg = f"{nruns} scripts in {len(job_files)} directories completed."
         logger.success(msg)
-        ring_success()
+        play_ring("success")

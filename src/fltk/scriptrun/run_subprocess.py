@@ -1,10 +1,11 @@
-from pathlib import Path
+import os
 import subprocess
 import sys
-import os
+from pathlib import Path
+
 from loguru import logger
 
-from .utils import ring_error
+from .utils import play_ring
 
 
 def run_subprocess(file: Path, project_path: Path) -> subprocess.CompletedProcess[str]:
@@ -27,7 +28,7 @@ def run_subprocess(file: Path, project_path: Path) -> subprocess.CompletedProces
 
     if result.returncode:
         logger.exception(f"{file.name} in module '{module_name}'")
-        ring_error()
+        play_ring("error")
         sys.exit(result.stderr)
     return result
 
