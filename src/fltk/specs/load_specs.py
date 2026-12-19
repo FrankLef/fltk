@@ -1,20 +1,21 @@
-import polars as pl
-from pathlib import Path
-from joblib import Memory
-from typing import Any
 from datetime import datetime
+from pathlib import Path
+from typing import Any, Literal
+
+import polars as pl
+from joblib import Memory
 
 from .base import SpecsVar
 from .specs_mastr import SpecsMastr
 
 
-def fetch_specs(path: Path, prefix: str, sheet_nm: str) -> dict[str, Any]:
-    """Cretae dictionnary of files information used to create a specs master.
+def fetch_specs(path: Path, file_ext: str, prefix: str) -> dict[str, Any]:
+    """_summary_
 
     Args:
-        path (Path): Path of directory with specs files.
-        prefix (str): Prefix of the specs files.
-        sheet_nm (str): Name of the excel sheet in the specs file.
+        path (Path): Path to directory containing the specs files.
+        file_ext (str): Specs file extension.
+        prefix (str): Specs file's prefix.
 
     Raises:
         FileNotFoundError: No specs file found.
@@ -22,26 +23,26 @@ def fetch_specs(path: Path, prefix: str, sheet_nm: str) -> dict[str, Any]:
     Returns:
         dict[str, Any]: Dictionnary of specs files' information.
     """
-    pat: str = f"{prefix}*.xlsx"
+    pat: str = f"{prefix}*.{file_ext}"
     files = [file for file in path.glob(pat) if file.is_file()]
     if files:
-        the_specs_files = {}
+        specs_files = {}
         for file in files:
             mtime = file.stat().st_mtime  # only used to validate the cache.
             specs_nm = file.stem.replace(prefix, "")
-            the_specs_files[specs_nm] = [file, sheet_nm, mtime]
+            specs_files[specs_nm] = [file, mtime]
     else:
-        msg: str = f"No file found with pattern '{pat}' in\n{path}"
+        msg: str = f"No specs file found.\npattern: '{pat}'\npath: {path}"
         raise FileNotFoundError(msg)
-    return the_specs_files
+    return specs_files
 
 
 def load_specs(
     name: str,
     path: Path,
+    file_ext: Literal["xlsx", "ods"],
     *,
     prefix: str = "specs_",
-    sheet_nm="data",
     cache_nm: str = ".specs_cache",
     clear_cache: bool = False,
 ) -> SpecsMastr:
@@ -49,18 +50,28 @@ def load_specs(
 
     Args:
         name (str): Specs master name.
-        path (Path): Path of directory containing the specs files.
+        path (Path): Path to directory containing the specs files.
+        file_ext (Literal[&quot;xlsx&quot;, &quot;ods&quot;]): Specs file extension.
         prefix (str, optional): Specs file's prefix. Defaults to "specs_".
-        sheet_nm (str, optional): Sheet name. Defaults to "data".
         cache_nm (str, optional): Cache name. Defaults to ".specs_cache".
         clear_cache (bool, optional): True, reset the cache. Defaults to False.
 
+    Raises:
+        TypeError: The file extension is invalid.
+
     Returns:
-        SpecsMastr: Specs master class instance.
+        SpecsMastr: Instance of Specs Master class.
     """
 
+    if file_ext == "xlsx":
+        read_file = pl.read_excel
+    elif file_ext == "ods":
+        read_file = pl.read_ods
+    else:
+        raise TypeError(f"'{file_ext}' is and invalid file ext for specs.")
+
     # NOTE: must fetch_specs first to avoid creating cache when no file found. e.g. when doing tests.
-    the_specs_files = fetch_specs(path=path, prefix=prefix, sheet_nm=sheet_nm)
+    specs_files = fetch_specs(path=path, file_ext=file_ext, prefix=prefix)
 
     cache_path: Path = path.joinpath(cache_nm)
     memory = Memory(cache_path, verbose=0)
@@ -70,9 +81,9 @@ def load_specs(
         print(f"Specs cache '{name}' updated {datetime.now().isoformat()}.")
         specs_mastr = SpecsMastr(name)
         for specs_nm, val in specs_files.items():
-            data = pl.read_excel(
+            data = read_file(
                 val[0],
-                sheet_name=val[1],
+                sheet_id=1,
                 schema_overrides={
                     SpecsVar.GROUP: pl.String,
                     SpecsVar.LINE: pl.String,
@@ -88,5 +99,5 @@ def load_specs(
     if clear_cache:
         initialize_specs.clear()
 
-    specs_mastr = initialize_specs(name=name, specs_files=the_specs_files)
+    specs_mastr = initialize_specs(name=name, specs_files=specs_files)
     return specs_mastr
