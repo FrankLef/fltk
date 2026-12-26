@@ -21,17 +21,17 @@ dependencies = [
     "duckdb>=1.5.2",
     "joblib>=1.6.0",
     "sounddevice>=0.5.0",
-    "soundfile>=0.14.0"
+    "soundfile>=0.14.0",
 ]
 # source: https://browniebroke.com/blog/convert-existing-poetry-to-src-layout/
-packages = [{ include = "fltk", from = "src" }]
+# packages = [{ include = "fltk", from = "src" }]
 
 [project.urls]
 homepage = "https://github.com/FrankLef/fltk.git"
 repository = "https://github.com/FrankLef/fltk.git"
 Changelog = "https://github.com/FrankLef/fltk.git/releases"
 
-#[tool.poetry.dependencies]
+# [tool.poetry.dependencies]
 
 [tool.poetry.group.dev.dependencies]
 pre-commit = "^4.6.0"

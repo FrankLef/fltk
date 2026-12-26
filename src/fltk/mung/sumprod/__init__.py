@@ -86,33 +86,35 @@ class MungSumprod(Mung):
         df = lmx.load_mat_from_xl(self, path=path, sheet_nm=sheet_nm)
         self.load_sump(df)
 
-    def fit_transform(self) -> None:
+    def fit_transform(self, missing_to_zero: bool = True) -> None:
         """Apply the sumprod calculations.
 
         Args:
             missing_to_zero (bool): Replace missing values with zero.
         """
         self.fit()
-        # self.transform(missing_to_zero=missing_to_zero)
-        self.transform()
+        self.transform(missing_to_zero=missing_to_zero)
 
     def fit(self) -> None:
         """Fit the data. Not used, here to keep cconsistency."""
 
-    def transform(self) -> None:
+    def transform(self, missing_to_zero: bool = False) -> None:
         """Apply the sumprod calculations.
 
         Args:
             missing_to_zero (bool): Replace missing values with zero.
         """
-        # self.calculate(missing_to_zero=missing_to_zero)
-        self.calculate()
+        self.calculate(missing_to_zero=missing_to_zero)
 
-    def calculate(self) -> None:
+    def calculate(self, missing_to_zero: bool = False) -> None:
         data = self.raw
         sump_df = self.sump
         calc_df = calc(
-            data, sumprod=sump_df, raw_vars=self.raw_vars, sump_vars=self.sump_vars
+            data,
+            sumprod=sump_df,
+            raw_vars=self.raw_vars,
+            sump_vars=self.sump_vars,
+            missing_to_zero=missing_to_zero,
         )
         self.calc = calc_df
 

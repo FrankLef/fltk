@@ -1,8 +1,5 @@
 import warnings
 
-# This is a known bug in plotly 6.3.1, maybe will not be necessary in a future version
-warnings.filterwarnings("ignore", category=DeprecationWarning, message=".*engine.*")
-
 from pathlib import Path  # noqa
 from typing import Any, Protocol
 from enum import StrEnum, auto
@@ -11,6 +8,10 @@ import plotly.graph_objects as go
 from rich.console import Console
 
 from fltk.prnt.print_msg import custom_theme, print_msg, MsgType
+
+
+# This is a known bug in plotly 6.3.1, maybe will not be necessary in a future version
+warnings.filterwarnings("ignore", category=DeprecationWarning, message=".*engine.*")
 
 console = Console(theme=custom_theme)
 
