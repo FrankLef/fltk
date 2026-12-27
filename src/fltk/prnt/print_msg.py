@@ -19,79 +19,57 @@ custom_theme = Theme(
 console = Console(theme=custom_theme)
 
 
-class MsgType(StrEnum):
-    PROCESS = auto()
-    TRACE = auto()
-    DEBUG = auto()
-    INFO = auto()
-    SUCCESS = auto()
-    WARN = auto()
-    FAIL = auto()
+class PrintMsg:
+    class MsgType(StrEnum):
+        PROCESS = auto()
+        TRACE = auto()
+        DEBUG = auto()
+        INFO = auto()
+        SUCCESS = auto()
+        WARN = auto()
+        FAIL = auto()
 
+    def __init__(self, text: str, type: MsgType | str) -> None:
+        self.text = text
+        self.type = type.lower()
 
-# Format a string to output to console using `rich`
-def create_msg(text: str, type: MsgType) -> str:
-    """Format a string to output to console using `rich`.
+    def write_msg(self) -> str:
+        """Format a string to output to console using `rich`.
 
-    For more standardized and formal messages used `loguru`.
+        For more standardized and formal messages use `loguru`.
 
-    Args:
-        text (str): Text to display.
-        type (MsgType): Format type.
+        Returns:
+            str: Formatted string used by `rich`.
+        """
 
-    Raises:
-        ValueError: Invalid type.
+        match self.type:
+            case self.MsgType.PROCESS:
+                fmt = ("[process]", "", "[/process]")
+            case self.MsgType.TRACE:
+                fmt = ("[trace]", " ", "[/trace]")
+            case self.MsgType.DEBUG:
+                fmt = ("[debug]", " ", "[/debug]")
+            case self.MsgType.INFO:
+                fmt = ("[info]", "\u2139 ", "[/info]")
+            case self.MsgType.SUCCESS:
+                # no space after symbol
+                fmt = ("[success]", "\u2713", "[/success]")
+            case self.MsgType.WARN:
+                fmt = ("[warn]", "\u26a0 ", "[/warn]")
+            case self.MsgType.FAIL:
+                fmt = ("[fail]", "\u2716 ", "[/fail]")
+            case _:
+                raise KeyError(f"'{type}' is an invalid rich msg type.")
 
-    Returns:
-        str: Formatted string used by `rich`.
-    """
-    a_type = type.lower()
+        msg = fmt[0] + " ".join([fmt[1], self.text]) + fmt[2]
+        return msg
 
-    match a_type:
-        case "process":
-            fmt = ("[process]", "", "[/process]")
-        case "trace":
-            fmt = ("[trace]", " ", "[/trace]")
-        case "debug":
-            fmt = ("[debug]", " ", "[/debug]")
-        case "info":
-            fmt = ("[info]", "\u2139 ", "[/info]")
-        case "success":
-            # no space after symbol
-            fmt = ("[success]", "\u2713", "[/success]")
-        case "warn":
-            fmt = ("[warn]", "\u26a0 ", "[/warn]")
-        case "fail":
-            fmt = ("[fail]", "\u2716 ", "[/fail]")
-        case _:
-            raise KeyError(f"'{a_type}' is an invalid rich msg type.")
+    def print(self) -> str:
+        """Sent message to console using `rich`.
 
-    msg = fmt[0] + " ".join([fmt[1], text]) + fmt[2]
-    return msg
-
-
-def print_msg(text: str, type: MsgType) -> str:
-    """Sent message to console using `rich`.
-
-    Args:
-        text (str): The text to print.
-        type (str | None, optional): Format type. Defaults to None.
-
-    Returns:
-        str: Formatted string to use by `rich`.
-    """
-    msg = create_msg(text, type=type)
-    console.print(msg)
-    return msg
-
-
-# def print_modul(
-#     modul, modul_type: str = "modul", doc_type: str = "doc", verbose: bool = True
-# ) -> str:
-#     """Print message for module. Usually with `importlib`."""
-#     msg = f"Processing '{modul.__name__}' \u2026"
-#     msg = create_msg(msg, type=modul_type)
-#     if verbose & (modul.__doc__ is not None):
-#         msg = msg + "\n" + create_msg(modul.__doc__, type=doc_type)
-#     console.print(msg)
-#     return msg
+        Returns:
+            str: Formatted string to use by `rich`.
+        """
+        msg = self.write_msg()
+        console.print(msg)
+        return msg

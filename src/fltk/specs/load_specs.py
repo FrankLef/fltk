@@ -66,7 +66,7 @@ def load_specs(
     if file_ext == "xlsx":
         read_file = pl.read_excel
     elif file_ext == "ods":
-        read_file = pl.read_ods
+        read_file = pl.read_ods  # type: ignore[assignment]
     else:
         raise TypeError(f"'{file_ext}' is and invalid file ext for specs.")
 

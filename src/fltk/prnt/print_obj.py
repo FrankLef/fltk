@@ -7,7 +7,7 @@ from great_tables import GT
 import plotly.graph_objects as go
 from rich.console import Console
 
-from fltk.prnt.print_msg import custom_theme, print_msg, MsgType
+from fltk.prnt.print_msg import PrintMsg, custom_theme
 
 
 # This is a known bug in plotly 6.3.1, maybe will not be necessary in a future version
@@ -68,7 +68,7 @@ class HtmlStrategy:
             obj.write_raw_html(path_fn)
         else:
             raise TypeError(f"Cannot handle object of type '{type(obj)}'")
-        print_msg(fn, type=MsgType.TRACE)
+        PrintMsg(fn, type="trace").print()
 
 
 class PdfStrategy:
@@ -88,7 +88,7 @@ class PdfStrategy:
             obj.gtsave(path_fn)
         else:
             raise TypeError(f"Cannot handle object of type '{type(obj)}'")
-        print_msg(fn, type=MsgType.TRACE)
+        PrintMsg(fn, type="trace").print()
 
 
 class SvgStrategy:
@@ -108,38 +108,40 @@ class SvgStrategy:
             obj.gtsave(path_fn)
         else:
             raise TypeError(f"Cannot handle object of type '{type(obj)}'")
-        print_msg(fn, type=MsgType.TRACE)
+        PrintMsg(fn, type="trace").print()
 
 
 class PrintObj:
-    class PType(StrEnum):
+    class PrintType(StrEnum):
         NONE = auto()
         SHOW = auto()
         HTML = auto()
         PDF = auto()
         SVG = auto()
 
-    def __init__(self, path: Path, width: float = 450 * 16 / 9, height: float = 450):
+    def __init__(
+        self, path: Path, width: float = 450 * 16 / 9, height: float = 450
+    ) -> None:
         self.path = path
         self.width = width
         self.height = height
-        self._strategies: dict[PrintObj.PType, PrintStrategy] = {
-            self.PType.NONE: NoOpStrategy(),
-            self.PType.SHOW: ShowStrategy(),
-            self.PType.HTML: HtmlStrategy(),
-            self.PType.PDF: PdfStrategy(),
-            self.PType.SVG: SvgStrategy(),
+        self._strategies: dict[PrintObj.PrintType, PrintStrategy] = {
+            self.PrintType.NONE: NoOpStrategy(),
+            self.PrintType.SHOW: ShowStrategy(),
+            self.PrintType.HTML: HtmlStrategy(),
+            self.PrintType.PDF: PdfStrategy(),
+            self.PrintType.SVG: SvgStrategy(),
         }
 
-    def run(self, objs: dict[str, Any], ptype: PType | str) -> None:
+    def run(self, objs: dict[str, Any], ptype: PrintType | str) -> None:
         if not objs:
             raise ValueError("The dictionnary of objects is empty.")
 
         ptype = ptype.lower()  # type: ignore[arg-type]
-        if ptype not in self.PType:
+        if ptype not in self.PrintType:
             raise TypeError(f"'{ptype}' is an invalid PType value.")
 
-        if ptype in (self.PType.HTML, self.PType.PDF, self.PType.SVG):
+        if ptype in (self.PrintType.HTML, self.PrintType.PDF, self.PrintType.SVG):
             self.start_msg()
 
         for name, obj in objs.items():
@@ -149,7 +151,7 @@ class PrintObj:
         console.print("[process]Exporting file to:[/process]")
         console.print(f"[info]{self.path}[/info]")
 
-    def execute(self, obj: Any, name: str, ptype: PType | str):
+    def execute(self, obj: Any, name: str, ptype: PrintType | str):
         strategy = self._strategies.get(ptype)  # type: ignore[arg-type]
         if strategy is None:
             raise KeyError(f"'{ptype}' is an invalid ptype.")
