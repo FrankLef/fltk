@@ -5,7 +5,7 @@ from pathlib import Path
 import random
 import polars as pl
 
-from fltk.feathr.feathr import Feathr
+from fltk.feathr import Feathr
 
 
 @pytest.fixture
